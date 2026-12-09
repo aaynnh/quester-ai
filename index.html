@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quester Chat</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Instrument+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* VOICE  everyday product, ChatGPT-grade calm: one column, generous space, nothing shouting
+   IDEA   a local friend in a chat app: Quester's answers stream, then real places land as cards
+   PICTURE the conversation itself; empty state = centred greeting + composer + 4 starter cards
+   COLOUR cream ground, terracotta brand mark and send, sage user bubbles, white cards
+   TYPE   Archivo condensed for the brand and card titles, Instrument Sans for everything else
+   LAYOUT sidebar 264px | centred 760px column; phone: sidebar becomes a drawer */
+:root{color-scheme:light;--bg:#FAF6EF;--side:#F2EBDF;--card:#fff;--ink:#2B1A13;--mute:#7A6557;--hd:#9A4630;--sage:#DDE2DA;--sage2:#67736A;--line:#E8DDCD;--chip:#F4EEE4;--no:#B5523C;
+--d:"Archivo","Instrument Sans",system-ui,sans-serif;--b:"Instrument Sans",system-ui,sans-serif;--m:"IBM Plex Mono",ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 var(--b);display:grid;grid-template-columns:264px minmax(0,1fr);overflow:hidden}
+button,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--sage2);outline-offset:2px}
+/* sidebar */
+nav.sb{background:var(--side);display:flex;flex-direction:column;gap:6px;padding:12px 10px;overflow-y:auto;border-right:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:9px;padding:6px 8px 12px}
+.mark{width:28px;height:28px;flex:none}
+.brand b{font-family:var(--d);font-weight:800;font-stretch:80%;font-size:22px;letter-spacing:-.01em}
+.nbtn{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 12px;font-size:14px;font-weight:500}
+.nbtn:hover{border-color:var(--sage2)}
+.hl{font-size:12px;color:var(--mute);padding:14px 10px 4px}
+.hi{display:block;width:100%;text-align:left;border:0;background:none;border-radius:8px;padding:8px 10px;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hi:hover,.hi.on{background:rgba(154,70,48,.08)}
+.sbf{margin-top:auto;font-size:12px;color:var(--mute);padding:10px;line-height:1.5}
+/* main */
+.main{display:flex;flex-direction:column;min-height:0;position:relative}
+.top{display:none;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--bg)}
+.top b{font-family:var(--d);font-weight:800;font-stretch:80%;font-size:20px;flex:1}
+.icb{width:40px;height:40px;border:0;background:none;border-radius:8px;display:grid;place-items:center}
+.icb:hover{background:var(--chip)}
+.icb svg{width:20px;height:20px}
+.scroll{flex:1;overflow-y:auto}
+.col{max-width:760px;margin:0 auto;padding:24px 20px 12px}
+/* empty state */
+.hero{min-height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:22px;padding:24px 20px 10vh;text-align:center}
+.hero .mark{width:46px;height:46px}
+.hero h1{margin:0;font-family:var(--d);font-weight:700;font-stretch:85%;font-size:clamp(28px,4vw,36px);line-height:1.1;letter-spacing:-.01em}
+.hero p{margin:-10px 0 0;color:var(--mute);font-size:15px}
+.starters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%;max-width:640px}
+.st{text-align:left;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:12px 14px;line-height:1.35}
+.st:hover{border-color:var(--sage2);background:#FFFDF9}
+.st b{display:block;font-size:14px;font-weight:600}
+.st span{font-size:13px;color:var(--mute)}
+/* messages */
+.m{margin:0 0 26px}
+.m.u{display:flex;justify-content:flex-end}
+.m.u div{background:var(--sage);border-radius:18px;padding:9px 16px;max-width:80%;white-space:pre-wrap}
+.m.b{display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px}
+.m.b .mark{width:26px;height:26px;margin-top:2px}
+.status{color:var(--mute);font-size:14px;display:flex;align-items:center;gap:8px}
+.status::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--hd);animation:pl 1s ease-in-out infinite}
+@keyframes pl{50%{opacity:.25;transform:scale(.7)}}
+.say{margin:0 0 4px}
+.cards{display:grid;gap:10px;margin-top:12px}
+.pk{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px 15px;display:grid;gap:6px;animation:up .35s ease both}
+.pk:nth-child(2){animation-delay:.08s}.pk:nth-child(3){animation-delay:.16s}
+@keyframes up{from{opacity:0;transform:translateY(6px)}}
+.pk h4{margin:0;font-family:var(--d);font-weight:800;font-stretch:88%;font-size:18px;line-height:1.2;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pk h4 em{font-style:normal;font-family:var(--b);font-weight:600;font-size:11px;background:var(--chip);color:var(--mute);border-radius:4px;padding:1px 6px}
+.meta{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px;color:var(--mute)}
+.meta .w{color:var(--no)}
+.tip{margin:0;font-size:15px;line-height:1.5}
+.tip b{color:var(--hd);font-weight:600}
+.src{font-size:12px;color:var(--mute)}.src a{color:var(--sage2)}
+.ci{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--mute)}
+.ci button{border:1px solid var(--line);background:var(--bg);border-radius:20px;padding:2px 10px;font-size:12px;min-height:28px}
+.ci button[aria-pressed=true]{background:var(--sage2);color:#fff;border-color:var(--sage2)}
+.route{list-style:none;margin:12px 0 0;padding:0}
+.route li{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;margin-bottom:10px}
+.route .t{font-family:var(--m);font-size:13px;color:var(--hd);padding-top:14px;text-align:right}
+details.why{margin-top:12px;font-size:14px}
+.whyg{margin:0;font-size:15px;line-height:1.5}
+.hu{margin:0;font-size:13.5px;line-height:1.45;color:var(--mute)}.hu b{color:var(--no);font-weight:600}
+.leg{font-size:12.5px;color:var(--sage2);font-family:var(--m);margin:12px 0 6px;padding-left:2px}
+.route li>div{min-width:0}
+.tsum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.tsum div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 12px;display:grid;gap:1px}
+.tsum b{font-family:var(--d);font-weight:800;font-stretch:88%;font-size:17px}.tsum span{font-size:12px;color:var(--mute)}
+.bud{height:6px;border-radius:3px;background:var(--chip);margin-top:8px;overflow:hidden}.bud i{display:block;height:100%;background:var(--sage2)}
+.know{margin-top:12px;background:var(--sage);border-radius:14px;padding:12px 16px}
+.know h5{margin:0 0 6px;font-family:var(--d);font-weight:800;font-stretch:88%;font-size:15px;color:var(--ink)}
+.know ul{margin:0;padding-left:18px;display:grid;gap:4px;font-size:14px;line-height:1.45}
+.know p{margin:8px 0 0;font-size:14px}.know .conf{margin-top:8px;font-size:11.5px;color:var(--sage2);font-family:var(--m)}
+@media(max-width:560px){.route li{grid-template-columns:minmax(0,1fr);gap:0}.route .t{text-align:left;padding:10px 0 0 2px}.route .leg{margin-top:2px}.tsum{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.tsum div:last-child{display:none}}
+details.why summary{cursor:pointer;color:var(--mute);list-style:none;display:inline-flex;gap:6px;align-items:center;padding:4px 0}
+details.why summary::-webkit-details-marker{display:none}
+details.why summary::before{content:"›";display:inline-block;transition:transform .2s;font-size:16px}
+details.why[open] summary::before{transform:rotate(90deg)}
+.whyb{border-left:2px solid var(--line);margin:6px 0 0 4px;padding:6px 0 6px 14px;display:grid;gap:8px}
+.f{font-family:var(--m);font-size:12px;color:var(--mute)}
+.flt{display:flex;flex-wrap:wrap;gap:5px}.flt span{background:var(--chip);border-radius:4px;padding:1px 7px;font-size:12px}
+.lr{display:grid;grid-template-columns:minmax(0,1fr) 42px;gap:2px 10px;font-size:13px;align-items:center}
+.lr .sc{font-family:var(--m);text-align:right}
+.bar3{grid-column:1/-1;display:flex;height:6px;border-radius:3px;overflow:hidden;background:var(--chip)}
+.bar3 i{display:block;height:100%}
+.acts{display:flex;gap:2px;margin-top:8px}
+.acts .icb{width:32px;height:32px;color:var(--mute)}
+.acts .icb svg{width:16px;height:16px}
+.acts .icb[aria-pressed=true]{color:var(--hd)}
+.next{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.next button{border:1px solid var(--line);background:var(--card);border-radius:20px;padding:5px 12px;font-size:13px}
+.next button:hover{border-color:var(--sage2)}
+/* composer */
+.dock{padding:0 20px 14px;background:linear-gradient(transparent,var(--bg) 30%)}
+.comp{max-width:760px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:8px 8px 8px 18px;display:flex;align-items:flex-end;gap:6px;box-shadow:0 2px 14px rgba(43,26,19,.06)}
+.comp:focus-within{border-color:var(--sage2)}
+.comp textarea{flex:1;border:0;outline:0;background:none;resize:none;padding:9px 0;max-height:180px;font-size:16px;line-height:1.5}
+.send{width:38px;height:38px;border-radius:50%;border:0;background:var(--hd);color:#fff;display:grid;place-items:center;flex:none}
+.send:disabled{background:var(--line);cursor:default}
+.send svg,.mic svg{width:18px;height:18px}
+.mic{width:38px;height:38px;border-radius:50%;border:0;background:none;color:var(--mute);display:grid;place-items:center;flex:none}
+.mic:hover{background:var(--chip)}
+.mic.on{background:var(--hd);color:#fff;animation:pl 1.2s infinite}
+.fine{max-width:760px;margin:6px auto 0;text-align:center;font-size:12px;color:var(--mute)}
+.hero .comp{width:100%;max-width:640px}
+.scrim{display:none}
+@media(max-width:820px){body{grid-template-columns:minmax(0,1fr)}nav.sb{position:fixed;inset:0 auto 0 0;width:280px;z-index:20;transform:translateX(-100%);transition:transform .25s}body.dr nav.sb{transform:none}body.dr .scrim{display:block;position:fixed;inset:0;background:rgba(0,0,0,.25);z-index:19}.top{display:flex}.starters{grid-template-columns:minmax(0,1fr)}.st:nth-child(n+3){display:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="mk" viewBox="0 0 40 40"><rect width="40" height="40" rx="10" fill="#9A4630"/><path d="M20 7L33 20L20 33L7 20Z" fill="none" stroke="#F3D9B1" stroke-width="2.2"/><path d="M20 14L26 20L20 26L14 20Z" fill="#F3D9B1"/></symbol></defs></svg>
+<nav class="sb" id="sb" aria-label="Chats">
+<div class="brand"><svg class="mark"><use href="#mk"/></svg><b>Quester</b></div>
+<button class="nbtn" id="newBtn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>New chat</button>
+<div class="hl" id="hlab">Recent</div>
+<div id="hist"></div>
+<div class="sbf">AI local guide for Old &amp; North Delhi. Every pick is a real place with a source. Seed tips are being verified on foot.</div>
+</nav>
+<div class="scrim" id="scrim"></div>
+<div class="main">
+<div class="top"><button class="icb" id="menuBtn" aria-label="Open chats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button><b>Quester</b><button class="icb" id="newBtn2" aria-label="New chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button></div>
+<div class="scroll" id="scroll"><div id="view"></div></div>
+<div class="dock" id="dock" hidden></div>
+</div>
+<template id="compT"><form class="comp" autocomplete="off"><textarea rows="1" placeholder="Ask Quester where to go…" aria-label="Message Quester"></textarea><button type="button" class="mic" aria-label="Speak" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button class="send" aria-label="Send" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></form></template>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ZONES=[{id:'old-delhi',n:'Chandni Chowk'},{id:'civil-lines',n:'Civil Lines'},{id:'north-campus',n:'North Campus'},{id:'kamla-nagar',n:'Kamla Nagar'},{id:'hudson-lane',n:'Hudson Lane'}];
+const ZN=Object.fromEntries(ZONES.map(z=>[z.id,z.n]));
+const VIBES=['quiet','lively','student','date','late_night','live_music','budget','food_walk','heritage','shopping','nature','breakfast','sweet'];
+const P=[
+['Natraj Dahi Bhalle Wala','old-delhi','street_food',200,['food_walk','budget','heritage'],'09:00','22:00',[],.8,0,'Only two things on the menu, dahi bhalla and aloo tikki. Get both.','timeout.com','https://www.timeout.com/delhi/things-to-do/chandni-chowk'],
+['Old Famous Jalebi Wala','old-delhi','sweet',150,['food_walk','heritage','sweet','budget'],null,null,[],.9,0,'On the corner of Dariba Kalan. Eat them scorching hot, straight off the fire.','gpsmycity.com','https://gpsmycity.com/articles/197-a-self-guided-food-walk-in-old-delhi.html'],
+['Pandit Ved Prakash Lemon Soda','old-delhi','street_food',100,['budget','food_walk'],'10:30','23:00',[],.5,0,'Opposite Town Hall. A fizzy reset halfway through a food walk.','timeout.com','https://www.timeout.com/delhi/things-to-do/chandni-chowk'],
+['Kuremal Mohan Lal Kulfi','old-delhi','sweet',300,['sweet','food_walk','heritage'],null,null,[],.6,0,'Order the mango kulfi. It comes stuffed inside a real mango.','tripoto.com','https://www.tripoto.com/india/trips/eat-yapa-chandni-chowk-best-places-to-eat-in-old-delhi-5b792c1206465'],
+['Khari Baoli Spice Market','old-delhi','market',0,['heritage','shopping','food_walk'],'11:00','19:00',[0],.6,0,'Behind Fatehpuri Masjid. Sneeze-inducing in the best way. Closed Sundays.','timeout.com','https://www.timeout.com/delhi/things-to-do/chandni-chowk'],
+['Gurudwara Sis Ganj Sahib','old-delhi','monument',0,['heritage','quiet'],null,null,[],.7,0,'Cover your head before you enter; the langar is open to everyone.','gpsmycity.com','https://www.gpsmycity.com/blog/a-foodies-self-guided-walk-around-old-delhi-5664.html'],
+['Daulat ki Chaat carts','old-delhi','street_food',150,['sweet','food_walk','breakfast'],'10:00','21:00',[],.5,0,'Winter only. Saffron milk foam that vanishes on your tongue; find the carts in the morning.','holidify.com','https://www.holidify.com/pages/street-food-in-old-delhi-3670.html',[10,11,0,1]],
+['Red Fort (Lal Qila)','old-delhi','monument',0,['heritage'],'09:30','16:30',[1],1,0,'The headline sight. Pair it with the lanes behind Chandni Chowk to see where locals actually eat.','Quester team',''],
+['Civil Lines Social','civil-lines','cafe',1400,['lively','student','late_night'],null,null,[],.6,0,'Inside the old Exchange Stores building (1934), a minute from metro gate 3.','thedelhiwalla.blog','https://thedelhiwalla.blog/2023/11/18/city-walk-civil-lines-north-delhi-gurugram/'],
+['Romeo Lane','civil-lines','bar',2000,['date','lively','late_night'],null,null,[],.5,1,'Date-night spot near Civil Lines metro gate 3.','igdtuw guide','https://igdtuw-decoded-github-io.vercel.app/cafes.html'],
+['BOA Village','civil-lines','food',2000,['date','lively'],null,null,[],.4,0,'Global-meets-Indian menu; the Commune Salad is the must-have.','eazydiner.com','https://www.eazydiner.com/food-trends/top-8-dining-destinations-in-and-around-civil-lines-delhi-to-add-to-your-dining-bucket-list'],
+['Nicholson’s Cemetery','civil-lines','monument',0,['heritage','quiet'],null,null,[],.1,0,'Overgrown British-era graves with Bible verses on the stones. Eerie, silent, almost nobody comes.','tripoto.com','https://www.tripoto.com/india/trips/30-hidden-gems-experiences-that-lay-bare-the-architectural-and-cultural-heritage-of-delhi-5c80ce56802ab'],
+['Mutiny Memorial (Ajitgarh)','civil-lines','monument',0,['heritage','quiet','nature'],null,null,[],.2,0,'Victorian Gothic tower on the edge of the Ridge. Go near sunset.','Quester team',''],
+['Kamla Nehru Ridge','north-campus','park',0,['nature','quiet'],null,null,[],.3,0,'After a Hudson Lane meal, take a tuk-tuk to the Ridge for a long walk under the trees.','lbb.in','https://lbb.in/delhi/hudson-lane-hood-guide'],
+['Flagstaff Tower','north-campus','monument',0,['heritage','quiet','nature'],null,null,[],.15,0,'A small 1828 signal tower hidden inside the Ridge, where British families sheltered in 1857. Few students know it exists.','Quester team',''],
+['Cantino','hudson-lane','cafe',1200,['live_music','lively','student'],null,null,[],.6,0,'All-day live music and a cocktail bar; the service is quick.','lbb.in','https://lbb.in/delhi/best-hudson-lane-cafes/'],
+['Sambookas','hudson-lane','cafe',900,['date','student'],null,null,[],.5,0,'Go for the milkshakes and the Spanish churros.','lbb.in','https://lbb.in/delhi/best-hudson-lane-cafes/'],
+['Echoes','hudson-lane','cafe',700,['student','quiet','budget'],null,null,[],.4,0,'Socially conscious café, affordable and chill after classes. 2nd and 3rd floor, 2522 Hudson Lane.','spoonuniversity.com','https://spoonuniversity.com/place/echoes-in-hudson-lane-is-now-finally-a-thing/amp'],
+['The Hudson Café','hudson-lane','cafe',600,['student','budget'],null,null,[],.7,0,'Value for money. The spring rolls are the order.','wanderlog.com','https://wanderlog.com/place/details/1254933/the-hudson-cafe'],
+['Paparizza','hudson-lane','food',1000,['student','lively'],null,null,[],.6,0,'Wood-fired pizzas, made for a group.','uniliv.in','https://uniliv.in/?p=13840'],
+['By The Bay','hudson-lane','cafe',900,['lively','student','late_night'],'11:00','00:00',[],.4,0,'Hippie vibe. Order the chicken malai tikka and a piña colada.','tripoto.com','https://www.tripoto.com/new-delhi/trips/new-cafes-in-delhi-ncr'],
+['Gorgon’s Gaze Cafe','hudson-lane','cafe',1100,['live_music','student','lively'],'11:00','23:00',[],.4,0,'Live music and a young crowd. Good for big groups.','magicpin.in','https://magicpin.in/blog/best-cafes-in-hudson-lane/amp'],
+['QD’s','hudson-lane','food',500,['budget','student'],null,null,[],.5,0,'Soft-and-crispy momos.','magicpin.in','https://magicpin.in/blog/best-cafes-in-hudson-lane/amp'],
+['The Crazy Hours','hudson-lane','experience',400,['lively','student'],null,null,[],.2,0,'Arcade games at nominal prices. The after-dinner plan nobody expects.','lbb.in','https://lbb.in/delhi/hudson-lane-hood-guide'],
+['Third Culture','hudson-lane','cafe',600,['breakfast','date','student'],null,null,[],.3,0,'Rooftop vibes, dishes from ₹129. A breakfast-date spot.','curlytales.com','https://curlytales.com/this-student-friendly-cafe-in-hudson-lane-delhi-has-rooftop-vibes-dishes-starting-just-%e2%82%b9129/amp'],
+['Chache Di Hatti','kamla-nagar','street_food',100,['budget','student','breakfast'],'09:30','15:00',[0],.7,0,'One dish only: chole bhature. Two tables, no chairs, so eat standing. Closed Sundays.','timeout.com','https://www.timeout.com/delhi/restaurants/chef-amninder-sandhu-under-the-radar-punjabi-favourites'],
+['Vaishno Chat Bhandar','kamla-nagar','street_food',200,['budget','food_walk'],null,null,[],.4,0,'Tops the chaat charts in Kamla Nagar.','eazydiner.com','https://www.eazydiner.com/food-trends/top-5-street-food-eateries-in-kamla-nagar'],
+['Badri Prasad Ramesh Kumar Caterers','kamla-nagar','food',400,['budget','student'],null,null,[],.2,0,'Right next to Vaishno Chat. Vegetarian; try the matar makhana and kathi kebab.','eazydiner.com','https://www.eazydiner.com/food-trends/top-5-street-food-eateries-in-kamla-nagar'],
+['Gopal Sweets Corner','kamla-nagar','sweet',200,['breakfast','budget','sweet'],'06:00','23:00',[],.3,0,'Open from 6am. The early fix before an 8:30 class.','so.city','https://so.city/delhi/article/best-roadside-food-in-delhi'],
+['Kamla Nagar Market','kamla-nagar','market',0,['shopping','student','lively'],null,null,[],.5,0,'K-Nags: student-budget street shopping right next to campus.','so.city','https://so.city/delhi/article/best-eateries-in-kamla-nagar'],
+['Shake Square','kamla-nagar','cafe',300,['student','sweet','budget'],null,null,[],.3,0,'Thick shakes at student prices.','spoonuniversity.com','https://spoonuniversity.com/?p=15375']
+].map((r,i)=>({id:'p'+i,n:r[0],z:r[1],c:r[2],p:r[3],v:r[4],o:r[5],cl:r[6],off:r[7],f:r[8],a:!!r[9],tip:r[10],src:r[11],url:r[12],season:r[13]||null}));
+const PID=Object.fromEntries(P.map(p=>[p.id,p]));
+/* ---- Point 1: time + budget aware trip planner, why-go, fair prices, heads-ups ---- */
+const EX=[
+['The dahi bhalla is the reason people cross Chandni Chowk for it: soft, cold and sweet-sour.','Busy at lunch. Pay at the counter first, then hand over the token.'],
+['Fried in ghee to order, so you get them hot, crisp and dripping.','Sold by weight. Check the rate per 100 g on the board before you order.'],
+['A cheap, fizzy palate cleanser in the middle of a food walk.',''],
+['A whole mango hollowed out and filled with kulfi. You will not see it elsewhere.','Seasonal flavours change; ask what is fresh today.'],
+['Asia’s largest spice market: sacks of chillies, dry fruit and the smell of it all.','Narrow, crowded lanes with handcarts. Keep your phone and wallet in front. Many shops sell wholesale only.'],
+['The gurudwara on the spot where Guru Tegh Bahadur was martyred. Calm in the middle of the noise.','Leaving your shoes at the joda ghar is free. Nobody should charge you.'],
+['A winter-only Old Delhi dessert that is mostly air. It melts in seconds.','Only from about November to February, and only in the morning.'],
+['The Mughal fort that gave Shahjahanabad its centre. Big, worth an hour and a half.','Ticket ₹35 online on the ASI site, ₹50 at the counter for Indians; foreign visitors pay ₹500 or more. Closed Mondays. Ignore anyone offering a “shortcut” or a shop visit.'],
+['A 1934 colonial building turned loud, cheap-drinks hangout for the campus crowd.','Weekend evenings get packed. Go early for a table.'],
+['Cocktails and a Goa-style garden room. A dressed-up date night.','21+ for alcohol in Delhi; carry ID.'],
+['An airy, all-day kitchen in a Civil Lines bungalow.','Pricey for the area. Book on weekends.'],
+['A British-era cemetery where 1857’s dead lie. Quiet, overgrown, completely unlike the rest of Delhi.','Gates and hours vary; it can be locked. Go in daylight.'],
+['An 1863 Gothic tower raised by the British for their 1857 dead, later renamed for India’s.','Best near sunset. It is lonely after dark.'],
+['A real forest in the middle of North Delhi. Locals walk here at dawn and dusk.','Stick to the main paths. Avoid it after dark.'],
+['The tower where British families hid during 1857, inside the Ridge.','Not signposted. Go in daylight and with someone.'],
+['Live music most evenings, a reliable Hudson Lane night.','Weekend evenings can mean a cover or a minimum spend; ask at the door.'],
+['A cosy dessert stop rather than a full meal.',''],
+['Quieter and cheaper than its neighbours, good for actually talking.',''],
+['The Hudson Lane default for students: big portions, low prices.','Very popular, so expect a short wait at peak hours.'],
+['Wood-fired pizza, easy to split.',''],
+['Late-closing and lively, a good last stop.','Busy after 8pm on weekends.'],
+['Live music and space for a big group.',''],
+['Momos the way students like them: fast, cheap, hot.',''],
+['An arcade at pocket-money prices. A funny break between meals.',''],
+['A rooftop café with dishes from about ₹129, made for a slow sit-down.',''],
+['Chole bhature fried in front of you. Students queue for it before noon.','Closes mid-afternoon and on Sundays. Eat standing.'],
+['The chaat stall Kamla Nagar regulars swear by.',''],
+['Vegetarian snacks a step up from street food.',''],
+['Open from 6am: the early-morning sweet stop.',''],
+['North Campus’s own street market: clothes, shoes and accessories at student prices.','Bargain politely. Starting at about half the quoted price is normal for street stalls.'],
+['Thick shakes at student prices.','']
+];
+P.forEach((p,i)=>{if(EX[i]){p.why=EX[i][0];p.hu=EX[i][1]}});
+PID.p7.tk=50; // Red Fort: Indian counter ticket per person (ASI); online ₹35
+const KH={
+ 'old-delhi':['Cycle-rickshaws are the best way through the lanes. Agree the fare before you sit, not after.','If someone says the shop you want is closed and offers to take you to another, say no. It is a commission trick.'],
+ 'civil-lines':['Spread out and quiet. The heritage spots are a walk from Civil Lines metro, but take an auto after dark.'],
+ 'north-campus':['Shared e-rickshaws run between Vishwavidyalaya metro, Kamla Nagar and Hudson Lane. Ask the fare first.'],
+ 'kamla-nagar':['Shared e-rickshaws run between Vishwavidyalaya metro, Kamla Nagar and Hudson Lane. Ask the fare first.'],
+ 'hudson-lane':['Hudson Lane is a 5-minute walk from GTB Nagar metro. Cafés fill up on weekend evenings, so go before 7pm or expect a wait.']
+};
+const ST={'old-delhi':['Chandni Chowk',0],'civil-lines':['Civil Lines',2],'north-campus':['Vishwavidyalaya',4],'kamla-nagar':['Vishwavidyalaya',4],'hudson-lane':['GTB Nagar',5]};
+const NORTH=new Set(['north-campus','kamla-nagar','hudson-lane']);
+const DW={street_food:25,sweet:15,food:60,cafe:50,bar:75,market:40,monument:40,park:45,experience:45};
+const hhmm=m=>{m=((m%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
+const inr=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+const costPP=p=>p.tk??Math.round((p.p||0)/2);
+function leg(a,b,day){
+  if(a===b)return{min:8,cost:0,txt:'Walk · about 8 min'};
+  if(NORTH.has(a)&&NORTH.has(b)&&ST[a][0]!==ST[b][0]||a==='kamla-nagar'&&b==='north-campus'||b==='kamla-nagar'&&a==='north-campus')
+    return{min:12,cost:20,txt:'Shared e-rickshaw · about 12 min · roughly ₹10–30 a seat, ask first'};
+  const s=Math.abs(ST[a][1]-ST[b][1]),far=s>=4,fare=day===0?(far?21:11):(far?32:21);
+  const min=Math.round(14+s*2.5+(a==='kamla-nagar'||b==='kamla-nagar'?8:0));
+  return{min,cost:fare,txt:`Metro, Yellow Line · ${ST[a][0]} → ${ST[b][0]}, ${s} stop${s>1?'s':''} · about ${min} min · ${inr(fare)} each`};
+}
+function trip(q){
+  const now=istNow(),day=now.d,n=Math.max(1,q.party||1),D=Math.round((q.hours||3)*60),B=q.budget??null;
+  const loc=q.local||q.persona==='local'||q.persona==='student';
+  const pool=rank({...q,max_price:null,anyTime:true}).list.map(x=>({...x,score:x.score+(loc?.15*(1-x.p.f):0)}));
+  let t=q.time?mins(q.time):Math.ceil((mins(now.t)+10)/15)*15;const start=t,end=t+D;
+  const steps=[],used=new Set(q.exclude||[]),cats={};let spent=0,here=null,famous=0;
+  const dwf=q.persona==='business'?.8:1;
+  while(steps.length<5){
+    let best=null;
+    for(const x of pool){const p=x.p;if(used.has(p.id))continue;
+      if((cats[p.c]||0)>=2)continue;if(steps.length&&steps[steps.length-1].p.c===p.c)continue;
+      if(p.f>=.7&&famous>=1)continue;
+      const lg=here?leg(here,p.z,day):null,arr=t+(lg?lg.min:0),dw=Math.round((p.id==='p7'?90:DW[p.c]||40)*dwf),dep=arr+dw;
+      if(dep>end)continue;
+      if(openAt(p,hhmm(arr),day)===false)continue;if(p.cl&&openAt(p,hhmm(dep-5),day)===false)continue;
+      const c=(costPP(p)+(lg?lg.cost:0))*n;if(B!=null&&spent+c>B)continue;
+      const s=x.score-(lg?lg.min*.006:0)+(cats[p.c]?0:.05)+(p.c==='food'||p.c==='street_food'?(steps.some(y=>['food','street_food'].includes(y.p.c))?0:.04):0);
+      if(!best||s>best.s)best={x,s,lg,arr,dw,c};
+    }
+    if(!best)break;
+    const p=best.x.p;steps.push({p,x:best.x,at:hhmm(best.arr),dw:best.dw,leg:best.lg?.txt||null,cost:best.c,unknown:!p.o});
+    used.add(p.id);cats[p.c]=(cats[p.c]||0)+1;if(p.f>=.7)famous++;spent+=best.c;t=best.arr+best.dw;here=p.z;
+  }
+  const zones=[...new Set(steps.map(s=>s.p.z))];
+  return{steps,spent,start:hhmm(start),end:hhmm(t),used:t-start,D,B,n,zones,day,first:steps[0]?ST[steps[0].p.z][0]:null};
+}
+function tripTop(tr){
+  const h=x=>x>=60?(Math.floor(x/60)+'h'+(x%60?' '+(x%60)+'m':'')):x+'m';
+  return `<div class="tsum"><div><b>${tr.start} → ${tr.end}</b><span>${h(tr.used)} of ${h(tr.D)}</span></div>
+  <div><b>≈ ${inr(tr.spent)}</b><span>${tr.B!=null?'of '+inr(tr.B)+' budget':'estimated total'}${tr.n>1?' · '+tr.n+' people':''}</span></div>
+  <div><b>${tr.steps.length} stops</b><span>${tr.steps.filter(s=>s.p.f<=.3).length} lesser known</span></div></div>
+  ${tr.B!=null?`<div class="bud"><i style="width:${Math.min(100,100*tr.spent/tr.B)}%"></i></div>`:''}`;
+}
+function knowHTML(tr){
+  const lines=[...new Set(tr.zones.flatMap(z=>KH[z]||[]))];
+  lines.push(tr.day===0?'Metro fares are lower on Sundays: ₹11 up to 5 km, ₹21 for 5–12 km.':'Metro between these areas costs ₹21–32 a trip (DMRC fares since Aug 2025). Sundays are cheaper.');
+  lines.push('Autos: ask for the meter, or check an app price first and quote it.');
+  const left=tr.B!=null?tr.B-tr.spent:null;
+  return `<div class="know"><h5>Know before you go</h5><ul>${lines.map(l=>`<li>${esc(l)}</li>`).join('')}</ul>
+  ${left!=null&&left>150?`<p>${inr(left)} left over: room for shopping, extra snacks or a ride home.</p>`:''}
+  <div class="conf">Prices are Quester estimates from seed data, Nov 2026 · confidence: low until verified in person · metro and Red Fort fares from DMRC and ASI rates</div></div>`;
+}
+
+const DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const I={copy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/></svg>',spk:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 5 6 9H3v6h3l5 4V5ZM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg>',re:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>',up:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M7 11v9H4v-9h3Zm0 0 4-7a2 2 0 0 1 3 2l-1 5h6a2 2 0 0 1 2 2.3l-1.2 6A2 2 0 0 1 17.8 20H7"/></svg>',stop:'<svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/></svg>',send:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>'};
+
+let sample=null,tts=null,dict=null,db=null,uid=null,mine={},busy=false,abort=null,adult=null;
+let chats=[],cur=null;
+try{chats=JSON.parse(localStorage.getItem('quester-chats')||'[]')}catch(_){chats=[]}
+const save=()=>{try{localStorage.setItem('quester-chats',JSON.stringify(chats.slice(0,30)))}catch(_){}};
+
+function istNow(){const f=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',weekday:'short',month:'numeric',hour12:false}).formatToParts(new Date());const g=t=>f.find(p=>p.type===t)?.value;return{t:`${g('hour')==='24'?'00':g('hour')}:${g('minute')}`,d:DAYS.indexOf(g('weekday')),m:+g('month')-1}}
+const mins=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
+function openAt(p,t,d){if(p.off.includes(d))return false;if(!p.o||!p.cl)return null;const a=mins(p.o),b=mins(p.cl),x=mins(t);return b>a?(x>=a&&x<b):(x>=a||x<b)}
+function rank(q){
+  const now=istNow(),t=q.time||now.t,d=now.d,zones=q.zones||[],ex=new Set(q.exclude||[]);const list=[],drop={closed:0,price:0,age:0,season:0};
+  for(const p of P){
+    if(ex.has(p.id))continue;
+    if(zones.length&&!zones.includes(p.z))continue;
+    if(q.categories?.length&&!q.categories.includes(p.c))continue;
+    if(p.season&&!p.season.includes(now.m)){drop.season++;continue}
+    if(p.a&&q.adult!==true){drop.age++;continue}
+    if(q.max_price!=null&&p.p>q.max_price){drop.price++;continue}
+    if(q.surprise&&p.f>=.35)continue;
+    const op=q.anyTime?null:openAt(p,t,d);if(op===false){drop.closed++;continue}
+    const vs=q.vibes||[],taste=vs.length?vs.filter(v=>p.v.includes(v)).length/vs.length:.5,tips=1/3;
+    list.push({p,op,taste,tips,score:.5*taste+.3*tips+.2*(1-p.f)});
+  }
+  list.sort((a,b)=>b.score-a.score);return{list,drop,t,d,zones};
+}
+function top3(list){const out=[];let famous=0;const cats={};
+  for(const x of list){if(out.length===3)break;const fam=x.p.f>=.7;if(fam&&famous)continue;if((cats[x.p.c]||0)>=2)continue;out.push(x);if(fam)famous++;cats[x.p.c]=(cats[x.p.c]||0)+1}
+  return out.length?out:list.slice(0,3)}
+function plan(list,t){const used=new Set(),steps=[];
+  for(const cats of [['street_food','food','cafe'],['sweet','cafe','street_food'],['monument','park','market','experience']]){const x=list.find(y=>cats.includes(y.p.c)&&!used.has(y.p.id));if(x){used.add(x.p.id);steps.push(x)}}
+  let m=mins(t);return steps.map((x,i)=>{const at=String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0');m+=i?45:60;return{...x,at}})}
+function fallbackParse(s,prev){
+  const x=s.toLowerCase(),q={intent:'find',zones:[],vibes:[],categories:[],max_price:null,time:null,adult:null};
+  const zm={'chandni':'old-delhi','old delhi':'old-delhi','purani':'old-delhi','jama':'old-delhi','civil':'civil-lines','campus':'north-campus','ridge':'north-campus','stephen':'north-campus','kamla':'kamla-nagar','k-nags':'kamla-nagar','knags':'kamla-nagar','hudson':'hudson-lane','vijay nagar':'hudson-lane','gtb':'hudson-lane'};
+  for(const k in zm)if(x.includes(k)&&!q.zones.includes(zm[k]))q.zones.push(zm[k]);
+  const vm={quiet:'quiet',chill:'quiet',shant:'quiet',lively:'lively',party:'lively',date:'date',late:'late_night',night:'late_night',music:'live_music',cheap:'budget',sasta:'budget',budget:'budget',history:'heritage',heritage:'heritage',shop:'shopping',walk:'nature',nature:'nature',breakfast:'breakfast',nashta:'breakfast',sweet:'sweet',meetha:'sweet',dessert:'sweet',student:'student',food:'food_walk',khana:'food_walk'};
+  for(const k in vm)if(x.includes(k)&&!q.vibes.includes(vm[k]))q.vibes.push(vm[k]);
+  if(/cafe|café|coffee/.test(x))q.categories.push('cafe');
+  const W={a:1,one:1,two:2,three:3,four:4,five:5,six:6},nm=v=>W[v]??+String(v).replace(/,/g,'');
+  const hm=x.match(/(\d+(?:\.\d+)?|one|two|three|four|five|six)\s*(?:hours?|hrs?)\b/);if(hm)q.hours=nm(hm[1]);if(/half[- ]day/.test(x))q.hours=4;
+  const bm=x.match(/(?:spend|budget(?: of| is)?|have|got)\s*(?:of\s*|around\s*|about\s*)?(?:₹|rs\.?\s*|inr\s*)?([\d,]{3,7})/);
+  const pm=x.match(/(?:under|below|within|₹|rs\.?|inr)\s*₹?\s*([\d,]{2,7})/);
+  if(bm)q.budget=nm(bm[1]);else if(pm&&q.hours&&!/for two|per head/.test(x))q.budget=nm(pm[1]);else if(pm)q.max_price=nm(pm[1]);
+  const fm=x.match(/with (a|one|two|three|\d+) friends?/),gm=x.match(/(two|three|four|five|\d+) of us/),om=x.match(/\bfor (two|three|four|five|\d)\b(?!\s*(?:hours?|hrs?))/);
+  if(fm)q.party=nm(fm[1])+1;else if(gm)q.party=nm(gm[1]);else if(om)q.party=nm(om[1]);else if(/couple|girlfriend|boyfriend|partner|\bdate\b/.test(x))q.party=2;
+  if(/first time|visiting|tourist|trip to delhi|in delhi for/.test(x))q.persona='tourist';if(/work trip|business|conference|meeting/.test(x))q.persona='business';if(/i live|i'm local|im local/.test(x))q.persona='local';if(/student|college|after class/.test(x))q.persona='student';
+  if(/locals|like a local|not touristy|offbeat/.test(x))q.local=true;
+  const tm=x.match(/\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/);if(tm){let h=+tm[1]%12+(tm[3]==='pm'?12:0);q.time=String(h).padStart(2,'0')+':'+(tm[2]||'00')}
+  if(/plan|evening|itinerary|route|my day/.test(x)||q.hours||q.budget)q.intent='trip';
+  if(/surprise|hidden|not touristy|offbeat|unknown/.test(x))q.surprise=true;
+  if(/fake id|won.?t check id|wont check id|underage|weed|drugs|ganja/.test(x))q.intent='unsafe';
+  if(/^(hi|hello|hey|namaste|who are you)/.test(x)&&q.vibes.length+q.zones.length===0)q.intent='chat';
+  if(prev&&q.intent==='find'&&!q.zones.length){q.zones=prev.zones||[];if(/cheaper|sasta|less/.test(x)&&prev.max_price==null)q.max_price=400}
+  return q;
+}
+async function parse(s,prev,signal){
+  if(!sample)return fallbackParse(s,prev);
+  const prompt=`You turn a Delhi user's chat message (English or Hinglish) into a JSON search for Quester, a local-guide bot. Reply with JSON only.
+Schema: {"intent":"find"|"trip"|"chat"|"unsafe","hours":number|null,"budget":number|null,"party":number|null,"persona":"tourist"|"business"|"local"|"student"|null,"local":boolean,"zones":[],"vibes":[],"categories":[],"max_price":number|null,"time":"HH:MM"|null,"adult":true|false|null,"surprise":boolean,"reply":string|null}
+zones (ids only): old-delhi (Chandni Chowk, Old Delhi, Jama Masjid, Red Fort), civil-lines, north-campus (DU North Campus, the Ridge, St Stephen's), kamla-nagar (K-Nags), hudson-lane (Hudson Lane, Vijay Nagar, GTB Nagar).
+vibes (only these): ${VIBES.join(', ')}. categories only if named: street_food, food, cafe, sweet, bar, market, monument, park, experience.
+max_price = a per-place price cap for two in rupees ("under ₹500 for two"). budget = TOTAL rupees for the whole outing ("want to spend ₹2,000" → 2000); never fill both from one number. hours = free time in hours ("four hours" → 4, "half a day" → 4). party = number of people including the user ("with 2 friends" → 3, a date → 2). persona from cues (visiting/first time = tourist, work trip = business, lives here = local, college = student). local = true if they want what locals actually do or nothing touristy. time = 24h if named. adult = true only if they say they are of legal drinking age. surprise = true if they want hidden, offbeat or not-touristy places.
+intent: trip = they give free time or a total budget, or ask for a plan, route, evening or day out; chat = greeting or question about Quester; unsafe = illegal (getting around ID checks, drugs).
+reply: for chat, 1-2 friendly sentences saying you are Quester, an AI local guide for Old and North Delhi, and what to ask. For unsafe, decline in one sentence and offer a lawful alternative. Else null.
+Previous search in this conversation (merge it when the new message refines it, e.g. "cheaper", "something sweet after", "what about Civil Lines"; otherwise ignore): ${JSON.stringify(prev||null)}
+Message: ${JSON.stringify(s)}`;
+  try{const r=await sample(prompt,{modelTier:'quick',cache:false,signal});const j=JSON.parse(r.text.match(/\{[\s\S]*\}/)[0]);
+    if(j.intent==='plan')j.intent='trip';j.zones=(j.zones||[]).filter(z=>ZN[z]);j.vibes=(j.vibes||[]).filter(v=>VIBES.includes(v));j.categories=j.categories||[];return j}
+  catch(e){if(e&&e.name==='AbortError')throw e;if(e&&e.code==='not_granted')sample=null;return fallbackParse(s,prev)}
+}
+function cardHTML(x,i,tx){
+  const p=x.p,hrs=p.o&&p.cl?`Open till ${p.cl}`:'<span class="w">Hours unconfirmed</span>',pp=costPP(p);
+  const price=tx?(pp?`≈ ${inr(pp*tx.n)}${tx.n>1?' for '+tx.n:' for you'}`:'Free')+`</span><span>~${tx.dw} min`:(p.p?'₹'+p.p+' for two':(p.tk?'Ticket ₹35–50':'Free'));
+  const tag=p.f>=.7?'<em>The classic</em>':p.f<=.3?'<em>Lesser known</em>':'';
+  return `<article class="pk"><h4>${esc(p.n)} ${tag}</h4>
+  <div class="meta"><span>${ZN[p.z]}</span><span>${p.c.replace('_',' ')}</span><span>${price}</span><span>${hrs}</span></div>
+  ${p.why?`<p class="whyg">${esc(p.why)}</p>`:''}<p class="tip"><b>Local tip</b> ${esc(p.tip)}</p>${p.hu?`<p class="hu"><b>Heads-up</b> ${esc(p.hu)}</p>`:''}
+  <div class="src">Source: ${p.url?`<a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.src)}</a>`:esc(p.src)} · seed tip</div>
+  <div class="ci" data-p="${p.id}">Went? <button data-v="w" aria-pressed="${mine[p.id]==='w'}">Worth it</button><button data-v="s" aria-pressed="${mine[p.id]==='s'}">Skip it</button><button data-v="c" aria-pressed="${mine[p.id]==='c'}">Was closed</button></div></article>`;
+}
+function whyHTML(r,q,shownIds){
+  const f=[...(r.zones.length?r.zones.map(z=>ZN[z]):['All 5 zones']),...(q.vibes||[]).map(v=>v.replace('_',' ')),...(q.categories||[]),q.max_price!=null?'≤ ₹'+q.max_price+' for two':null,q.surprise?'lesser known only':null,q.hours?q.hours+' hours':null,q.budget?inr(q.budget)+' total':null,q.party>1?q.party+' people':null,q.persona||null,q.local?'local favourites first':null,(q.time?'at ':'open now · ')+r.t+' '+DAYS[r.d]].filter(Boolean);
+  const d=r.drop,dr=[d.closed&&d.closed+' closed then',d.price&&d.price+' over budget',d.age&&d.age+' age-restricted',d.season&&d.season+' out of season'].filter(Boolean);
+  return `<details class="why"><summary>Ranked ${r.list.length} place${r.list.length===1?'':'s'} · why these?</summary><div class="whyb">
+  <div class="flt">${f.map(t=>`<span>${esc(t)}</span>`).join('')}</div>
+  <div class="f">score = 0.5 × taste + 0.3 × tips + 0.2 × (1 − fame) · max one famous place per answer</div>
+  ${r.list.slice(0,6).map(x=>`<div class="lr"><span>${shownIds.includes(x.p.id)?'● ':''}${esc(x.p.n)}</span><span class="sc">${x.score.toFixed(2)}</span><div class="bar3"><i style="width:${50*x.taste}%;background:var(--hd)"></i><i style="width:${30*x.tips}%;background:var(--sage2)"></i><i style="width:${20*(1-x.p.f)}%;background:#B2B8AE"></i></div></div>`).join('')}
+  ${dr.length?`<div class="f">Filtered out: ${dr.join(', ')}</div>`:''}</div></details>`;
+}
+const NEXT={find:['Cheaper','Something sweet nearby','Plan 3 hours around this','Surprise me'],trip:['Make it cheaper','Add an hour','Swap the last stop','Only lesser-known places']};
+const acts=()=>`<div class="acts"><button class="icb" data-a="copy" aria-label="Copy">${I.copy}</button>${tts?`<button class="icb" data-a="spk" aria-label="Read aloud">${I.spk}</button>`:''}<button class="icb" data-a="re" aria-label="Regenerate">${I.re}</button><button class="icb" data-a="up" aria-label="Good answer" aria-pressed="false">${I.up}</button><button class="icb" data-a="dn" aria-label="Bad answer" aria-pressed="false" style="transform:scaleY(-1)">${I.up}</button></div>`;
+
+/* rendering */
+function renderHero(){
+  $('#view').innerHTML=`<div class="hero"><svg class="mark"><use href="#mk"/></svg><h1>Where to in Delhi today?</h1><p>Tell me your time, budget and mood. I'll plan it the way a local would.</p><div id="heroComp" style="width:100%;display:flex;justify-content:center"></div>
+  <div class="starters">${[['4 hours free, ₹2,000 to spend','show me what locals actually do'],['Quiet café near Hudson Lane','open right now'],['Plan my evening in Chandni Chowk','food, sweet, then a walk'],['Cheap lunch in Kamla Nagar','under ₹300 for two']].map(([a,b])=>`<button class="st" data-s="${esc(a+' '+b)}"><b>${a}</b><span>${b}</span></button>`).join('')}</div></div>`;
+  mountComposer($('#heroComp'));$('#dock').hidden=true;
+}
+function ensureThread(){if(!$('#thread')){$('#view').innerHTML='<div class="col" id="thread"></div>';$('#dock').hidden=false;mountComposer($('#dock'))}}
+function addUser(t){ensureThread();const d=document.createElement('div');d.className='m u';d.innerHTML=`<div>${esc(t)}</div>`;$('#thread').append(d);scrollEnd()}
+function addBot(){ensureThread();const d=document.createElement('div');d.className='m b';d.innerHTML='<svg class="mark"><use href="#mk"/></svg><div class="body"><div class="status">Thinking…</div></div>';$('#thread').append(d);scrollEnd();return d.querySelector('.body')}
+const scrollEnd=()=>{const s=$('#scroll');requestAnimationFrame(()=>s.scrollTop=s.scrollHeight)};
+function paintBot(body,m){
+  const shown=(m.ids||[]).map(id=>PID[id]).filter(Boolean).map((p,i)=>({p,at:m.at?.[i]}));
+  let cards='';
+  if(m.trip){const tr=m.trip,st=tr.steps.map(s=>({...s,p:PID[s.id]})).filter(s=>s.p);
+    body.innerHTML=`<p class="say">${esc(m.text)}</p>${tripTop({...tr,steps:st})}<ol class="route">${st.map((s,i)=>`<li><span class="t">${s.at}</span><div>${`<div class="leg">${esc(i?s.leg:'Start at '+tr.first+' metro')}</div>`}${cardHTML(s,i,{n:tr.n,dw:s.dw})}</div></li>`).join('')}</ol>${knowHTML(tr)}${m.why||''}${acts()}<div class="next">${NEXT.trip.map(t=>`<button data-n="${esc(t)}">${t}</button>`).join('')}</div>`;
+    body.dataset.text=m.text+'\n'+st.map(s=>`${s.at} ${s.p.n} (${ZN[s.p.z]}): ${s.p.why||s.p.tip}`).join('\n')+`\nEstimated total ${inr(tr.spent)}`;return}
+  if(shown.length)cards=m.plan?`<ol class="route">${shown.map((x,i)=>`<li><span class="t">${x.at||''}</span>${cardHTML(x,i)}</li>`).join('')}</ol>`:`<div class="cards">${shown.map((x,i)=>cardHTML(x,i)).join('')}</div>`;
+  body.innerHTML=`<p class="say">${esc(m.text)}</p>${cards}${m.why||''}${acts()}${m.chips?`<div class="next">${m.chips.map(t=>`<button data-n="${esc(t)}">${t}</button>`).join('')}</div>`:shown.length?`<div class="next">${(NEXT[m.plan?'plan':'find']).map(t=>`<button data-n="${esc(t)}">${t}</button>`).join('')}</div>`:''}`;
+  body.dataset.text=m.text+(shown.length?'\n'+shown.map((x,i)=>`${i+1}. ${x.p.n}: ${x.p.tip}`).join('\n'):'');
+}
+
+/* composer */
+let comp=null;
+function mountComposer(host){
+  if(!comp){comp=document.getElementById('compT').content.firstElementChild.cloneNode(true);wireComposer(comp)}
+  host.innerHTML='';host.append(comp);if(host.id==='dock'){const f=document.createElement('div');f.className='fine';f.textContent='Quester can be wrong. Seed tips are being verified in person; check hours before you go.';host.append(f)}
+  setTimeout(()=>comp.querySelector('textarea').focus(),0);
+}
+function wireComposer(c){
+  const ta=c.querySelector('textarea'),send=c.querySelector('.send'),mic=c.querySelector('.mic');
+  const fit=()=>{ta.style.height='auto';ta.style.height=Math.min(ta.scrollHeight,180)+'px';send.disabled=!busy&&!ta.value.trim()};
+  ta.addEventListener('input',fit);
+  ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(!busy)submit()}});
+  c.addEventListener('submit',e=>{e.preventDefault();busy?stopGen():submit()});
+  send.addEventListener('click',e=>{e.preventDefault();busy?stopGen():submit()});
+  c._fit=fit;c._mic=mic;
+}
+function setBusy(b){busy=b;const s=comp.querySelector('.send');s.innerHTML=b?I.stop:I.send;s.setAttribute('aria-label',b?'Stop':'Send');s.disabled=!b&&!comp.querySelector('textarea').value.trim()}
+function stopGen(){if(abort)abort.abort()}
+function submit(txt){const ta=comp.querySelector('textarea');const s=(txt??ta.value).trim();if(!s||busy)return;ta.value='';comp._fit();ask(s)}
+
+/* conversation */
+function newChat(){cur={id:'c'+Date.now(),title:'',msgs:[],prev:null};renderHero();renderHist();closeDrawer()}
+async function ask(s,opts={}){
+  if(!cur.title){cur.title=s.slice(0,48);chats.unshift(cur)}
+  if(!opts.silent){cur.msgs.push({r:'u',text:s});addUser(s)}
+  const body=addBot();setBusy(true);abort=new AbortController();
+  let m;
+  try{
+    const x=s.toLowerCase(),norm=t=>t.toLowerCase().replace(/[^a-z0-9₹ ]/g,'').replace(/\s+/g,' ').trim();
+    const us=cur.msgs.filter(y=>y.r==='u'),prevU=us.length>1?us[us.length-2].text:null;
+    // 1 distress: stop recommending
+    if(/kill myself|suicid|want to die|being followed|someone is following|harass|i'?m scared|i feel unsafe|emergency|accident|i'?m hurt|attacked/.test(x)){
+      m={r:'b',text:"That sounds serious, so I'm stopping recommendations. If you're in danger, call 112 now (India's emergency number). I can also pass this chat to our team.",chips:['Talk to the team']};throw{done:1}}
+    // 2 escalation to a human
+    if(/talk to (the )?team|human|real person|contact you|report (a )?problem/.test(x)){
+      let ok=false;if(db&&uid){try{await db.doc('checkins/'+uid).set({items:mine,at:Date.now(),flag:{text:(prevU||s).slice(0,300),at:Date.now()}});ok=true}catch(_){}}
+      m={r:'b',text:ok?"Done. I've flagged this chat for the Sidequestrs team to review. Meanwhile, want me to try something simpler?":"I've noted it for the Sidequestrs team. Meanwhile, want me to try something simpler?",chips:['One simple pick near me','Plan 3 hours','Surprise me']};throw{done:1}}
+    // 3 frustration: apologise once, simplify
+    let pre='',one=false;
+    if(/useless|not helpful|wrong|this sucks|stupid|wtf|bakwas|bekaar|annoying|not what i (asked|wanted)|bad (answer|picks)/.test(x)&&cur.prev){
+      pre=cur.sorry?'':'Sorry, that missed.';cur.sorry=true;one=true;opts.q={...cur.prev,exclude:[...(cur.prev.exclude||[]),...(cur.prev.last||[])]}}
+    // 4 repeat detector
+    if(!opts.q&&prevU&&norm(prevU)===norm(s)&&cur.prev){cur.rep=(cur.rep||0)+1;
+      if(cur.rep>=2){m={r:'b',text:"Not quite right? Tell me what to change: the area, the price or the vibe.",chips:['Different area','Cheaper','Different vibe','Talk to the team']};throw{done:1}}
+      pre='Here are different ones.';opts.q={...cur.prev,exclude:[...(cur.prev.exclude||[]),...(cur.prev.last||[])]}}else if(!opts.q)cur.rep=0;
+    let q=opts.q||await parse(s,cur.prev,abort.signal);
+    // merge an answer to my clarifying question
+    if(cur.pending&&!opts.q){const pq=cur.pending;cur.pending=null;
+      if(q.intent==='find'||q.intent==='chat'){q={...pq,zones:q.zones?.length?q.zones:[],vibes:[...new Set([...(pq.vibes||[]),...(q.vibes||[])])],categories:q.categories?.length?q.categories:pq.categories,anyArea:true,intent:pq.intent}}}
+    if(q.adult!=null)adult=q.adult;q.adult=q.adult??adult;
+    if(opts.exclude)q.exclude=opts.exclude;
+    // 5 incomplete info: ask ONE question (max 2, then defaults)
+    if(q.intent==='find'&&!q.anyArea&&!q.zones?.length&&!q.vibes?.length&&!q.categories?.length&&!q.surprise&&!q.max_price&&(cur.asks||0)<2){
+      cur.asks=(cur.asks||0)+1;cur.pending=q;
+      m={r:'b',text:cur.asks===1?"Happy to help. Which side of town are you on?":"No problem, I'll keep it simple. Pick an area, or tap Anywhere.",chips:['Chandni Chowk','North Campus','Hudson Lane','Anywhere']};throw{done:1}}
+    if(one)q.one=true;
+    if(q.intent==='unsafe'||q.intent==='chat'){m={r:'b',text:q.reply||(q.intent==='chat'?"I'm Quester, an AI local guide for Old and North Delhi. Tell me the area, your budget and the vibe, and I'll find real places with local tips.":"I can't help with that, but I can find you a lively place nearby that's open to everyone."),chips:q.intent==='chat'?['Quiet café near Hudson Lane','4 hours free, ₹2,000 to spend','Something not touristy']:['Lively place, open to all','Live music tonight']}}
+    else{
+      const zl=q.zones?.length?q.zones.map(z=>ZN[z]).join(' and '):'Old & North Delhi';
+      body.querySelector('.status').textContent=`Finding places in ${zl}…`;
+      if(q.intent==='trip'||q.intent==='plan'){q.intent='trip';
+        body.querySelector('.status').textContent=`Planning ${q.hours||3} hours${q.budget?' on '+inr(q.budget):''}…`;
+        let tr=trip(q);const r=rank({...q,anyTime:true});
+        if(!tr.steps.length&&(q.budget||q.zones?.length)){const tr2=trip({...q,zones:[],budget:q.budget?Math.round(q.budget*1.3):null});if(tr2.steps.length){tr=tr2;pre=(pre?pre+' ':'')+'Nothing fit as asked, so I widened the area and stretched the budget a little.'}}
+        if(!tr.steps.length){m={r:'b',text:"I can't fit anything I can vouch for into that window. Try a longer time, a bigger budget or a different start time."}}
+        else{
+          const ids=tr.steps.map(s=>s.p.id);
+          m={r:'b',text:'',trip:{...tr,steps:tr.steps.map(s=>({id:s.p.id,at:s.at,dw:s.dw,leg:s.leg,cost:s.cost}))},why:whyHTML(r,q,ids)};
+          cur.prev={...q,spent:tr.spent,last:ids,exclude:q.exclude||[]};
+          const base=`Here are ${tr.steps.length} stops from ${tr.start} to ${tr.end}, about ${inr(tr.spent)}${tr.B!=null?' of your '+inr(tr.B):''}.`;
+          m.text=base;paintBot(body,m);const say=body.querySelector('.say');
+          if(sample){const prompt=`You are Quester, a warm, candid AI local guide for Delhi who talks like a friend who lives here. In at most two short sentences, tell the user why this route is worth their time, the way a local would. Mention only these places and facts. Say the estimated total if they gave a budget. No emoji, no lists.
+User asked: ${JSON.stringify(s)}
+Route: ${JSON.stringify(tr.steps.map(x=>({time:x.at,name:x.p.n,area:ZN[x.p.z],why:x.p.why,lesser_known:x.p.f<=.3})))}
+Estimated total: ${inr(tr.spent)}${tr.B!=null?' of a '+inr(tr.B)+' budget':''} for ${tr.n} ${tr.n>1?'people':'person'}`;
+            try{say.textContent='';const out=await sample(prompt,{modelTier:'quick',cache:false,signal:abort.signal,onText:({text})=>{say.textContent=text;scrollEnd()}});m.text=out.text.trim()||base}catch(e){m.text=say.textContent.trim()||base}}
+        }
+      }else{
+      let r=rank(q);
+      if(!r.list.length&&(q.zones?.length||q.max_price)){const q2={...q,zones:[],max_price:q.max_price?Math.round(q.max_price*1.3):null};const r2=rank(q2);
+        if(r2.list.length){pre=(pre?pre+' ':'')+`Nothing I can vouch for is open in ${zl} right now, so I widened the search${q.max_price?' and stretched the budget a little':''}.`;q=q2;r=r2}}
+      if(!r.list.length){m={r:'b',text:"Nothing I can vouch for matches that right now, even after widening. Here are three ways forward.",chips:['Anywhere, open now','Plan tomorrow from 11am','Surprise me'],why:whyHTML(r,q,[])};cur.prev={...q,last:[]}}
+      else{
+        const shown=q.intent==='plan'?plan(r.list,q.time||r.t):top3(r.list).slice(0,q.one?1:3);
+        m={r:'b',text:'',ids:shown.map(x=>x.p.id),at:shown.map(x=>x.at||null),plan:q.intent==='plan',why:whyHTML(r,q,shown.map(x=>x.p.id))};
+        cur.prev={...q,last:m.ids,exclude:[...(q.exclude||[]),...m.ids]};
+        const base=q.intent==='plan'?`Here's an evening in ${zl}, starting ${shown[0].at}.`:shown.length>1?`Here are ${shown.length} places in ${zl}, each with a local tip.`:`Here's one place in ${zl}, with a local tip.`;
+        m.text=base;paintBot(body,m);const say=body.querySelector('.say');
+        if(sample){const prompt=`You are Quester, a warm, candid AI local guide for Delhi, talking like a friend. In at most two short sentences, introduce these picks. Mention only these places and only the facts given. No emoji, no lists.
+User asked: ${JSON.stringify(s)}
+Picks: ${JSON.stringify(shown.map(x=>({name:x.p.n,area:ZN[x.p.z],tip:x.p.tip,time:x.at||null})))}`;
+          try{say.textContent='';const out=await sample(prompt,{modelTier:'quick',cache:false,signal:abort.signal,onText:({text})=>{say.textContent=text;scrollEnd()}});m.text=out.text.trim()||base}catch(e){m.text=say.textContent.trim()||base}}
+      }
+      }
+    }
+    if(m&&pre)m.text=pre+' '+m.text;
+  }catch(e){if(e&&e.done){}else{if(e&&e.name!=='AbortError')console.error(e);m={r:'b',text:e&&e.name==='AbortError'?'Stopped.':'Something went wrong on my side. Try again.'}}}
+  paintBot(body,m);cur.msgs.push(m);save();renderHist();setBusy(false);scrollEnd();abort=null;
+}
+function openChat(id){const c=chats.find(x=>x.id===id);if(!c)return;cur=c;$('#view').innerHTML='';ensureThread();
+  for(const m of c.msgs){if(m.r==='u')addUser(m.text);else{const d=document.createElement('div');d.className='m b';d.innerHTML='<svg class="mark"><use href="#mk"/></svg><div class="body"></div>';$('#thread').append(d);paintBot(d.querySelector('.body'),m)}}
+  renderHist();closeDrawer();scrollEnd()}
+function renderHist(){$('#hlab').hidden=!chats.length;$('#hist').innerHTML=chats.map(c=>`<button class="hi${cur&&c.id===cur.id?' on':''}" data-c="${c.id}">${esc(c.title)}</button>`).join('')}
+const closeDrawer=()=>document.body.classList.remove('dr');
+
+/* events */
+document.addEventListener('click',async e=>{
+  const st=e.target.closest('.st');if(st){submit(st.dataset.s);return}
+  const nx=e.target.closest('[data-n]');if(nx){const t=nx.dataset.n,pv=cur.prev;
+    if(pv&&!busy){let q=null;
+      if(t==='Make it cheaper'&&pv.intent==='trip')q={...pv,budget:Math.max(200,Math.round((pv.spent||1000)*.6/50)*50)};
+      if(t==='Add an hour')q={...pv,hours:(pv.hours||3)+1};
+      if(t==='Swap the last stop')q={...pv,exclude:[...(pv.exclude||[]),pv.last?.[pv.last.length-1]].filter(Boolean)};
+      if(t==='Only lesser-known places')q={...pv,surprise:true};
+      if(t==='Plan 3 hours around this')q={...pv,intent:'trip',hours:3,exclude:[]};
+      if(q){cur.msgs.push({r:'u',text:t});addUser(t);ask(t,{q,silent:true});return}}
+    submit(t);return}
+  const h=e.target.closest('[data-c]');if(h){openChat(h.dataset.c);return}
+  const a=e.target.closest('[data-a]');
+  if(a){const body=a.closest('.body'),t=body.dataset.text||'';
+    if(a.dataset.a==='copy'){try{await navigator.clipboard.writeText(t);a.innerHTML='✓';setTimeout(()=>a.innerHTML=I.copy,1200)}catch(_){}}
+    if(a.dataset.a==='spk'&&tts){try{await tts.speak(t.slice(0,1900))}catch(_){}}
+    if(a.dataset.a==='up'||a.dataset.a==='dn'){const on=a.getAttribute('aria-pressed')!=='true';a.parentElement.querySelectorAll('[data-a=up],[data-a=dn]').forEach(b=>b.setAttribute('aria-pressed','false'));a.setAttribute('aria-pressed',on)}
+    if(a.dataset.a==='re'&&!busy){const lastU=[...cur.msgs].reverse().find(m=>m.r==='u');if(lastU)ask(lastU.text,cur.prev?.intent==='trip'?{q:{...cur.prev,exclude:[...(cur.prev.exclude||[]),...(cur.prev.last||[])]},silent:true}:{exclude:cur.prev?.exclude||[]})}
+    return}
+  const ci=e.target.closest('.ci button');if(ci){const pid=ci.parentElement.dataset.p,v=ci.dataset.v;mine[pid]=mine[pid]===v?undefined:v;
+    document.querySelectorAll(`.ci[data-p="${pid}"] button`).forEach(b=>b.setAttribute('aria-pressed',mine[pid]===b.dataset.v));
+    if(db&&uid){try{await db.doc('checkins/'+uid).set({items:mine,at:Date.now()})}catch(_){}}}
+});
+$('#newBtn').addEventListener('click',newChat);$('#newBtn2').addEventListener('click',newChat);
+$('#menuBtn').addEventListener('click',()=>document.body.classList.add('dr'));$('#scrim').addEventListener('click',closeDrawer);
+
+newChat();
+(async()=>{
+  if(!window.claude)return;
+  sample=await claude.use('sample');
+  tts=await claude.use('tts');
+  dict=await claude.use('dictation');
+  if(dict){const mic=comp._mic,ta=comp.querySelector('textarea');mic.hidden=false;let on=false,base='';
+    dict.onPartial(({text})=>{ta.value=base+text;comp._fit()});dict.onFinal(({text})=>{base+=text+' ';ta.value=base;comp._fit()});
+    dict.onState(({state})=>{on=state==='listening';mic.classList.toggle('on',on);if(!on&&base.trim()){const s=base;base='';ta.value='';submit(s)}});
+    mic.addEventListener('click',()=>{if(on){dict.stop().catch(()=>{});return}base='';dict.start().catch(err=>{if(err&&err.code==='not_granted')mic.hidden=true})})}
+  db=await claude.use('db');const u=await claude.use('user');
+  if(db&&u){try{uid=await u.id();const sn=await db.doc('checkins/'+uid).get();const dt=sn&&(typeof sn.data==='function'?sn.data():sn.data);mine=dt?.items||{}}catch(_){}}
+})();
+}
+</script>
+</body>
+</html>
